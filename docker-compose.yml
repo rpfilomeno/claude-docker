@@ -32,9 +32,9 @@ services:
       - USER_PASSWORD=${USER_PASSWORD}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-} # empty means subscription login is used
     volumes:
-      - ./workspace:/home/ubuntu/workspace
-      - ./config/claude:/home/ubuntu/.claude
-      - ./config/nvim:/home/ubuntu/.config/nvim
+      - claude-workspace:/home/ubuntu/workspace
+      - claude-config:/home/ubuntu/.claude
+      - nvim-config:/home/ubuntu/.config/nvim
 
     logging:
       options:
@@ -45,3 +45,6 @@ services:
 
 volumes:
   tailscale-data:
+  claude-workspace:
+  claude-config:
+  nvim-config:

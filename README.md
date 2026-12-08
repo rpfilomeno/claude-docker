@@ -6,7 +6,7 @@ This project provides a secure, isolated Docker environment designed for running
 
 *   **Secure Isolation**: Runs in a self-contained container based on Ubuntu, so an agent mistake stays inside the container.
 *   **Remote Access**: Accessible securely from anywhere via Tailscale, no ports opened on the public internet.
-*   **Persistent Configuration**: Your workspace and Claude configuration (settings, skills, credentials, session history) are persisted across restarts.
+*   **Persistent Configuration**: Your workspace and Claude configuration (settings, skills, credentials, session history) live in Docker volumes and survive restarts and rebuilds.
 *   **GPU Support**: Pre-configured for NVIDIA GPU acceleration.
 *   **Rich Tooling**: Comes pre-loaded with a modern suite of CLI tools and development runtimes.
 
@@ -61,14 +61,22 @@ This project provides a secure, isolated Docker environment designed for running
 
 ## ⚙️ Claude Code Configuration
 
-Everything Claude Code writes lives under `/home/ubuntu/.claude`, which is mounted from `./config/claude`. `CLAUDE_CONFIG_DIR` is already exported in `~/.bashrc` so `.claude.json` is persisted there too.
+Everything Claude Code writes lives under `/home/ubuntu/.claude`, a Docker named volume (`claude-docker_claude-config`). `CLAUDE_CONFIG_DIR` is already exported in `~/.bashrc` so `.claude.json` is persisted there too.
 
 Common files in that directory:
 
 *   `settings.json` - user settings, permissions, environment variables.
 *   `CLAUDE.md` - user-level instructions loaded in every session.
 *   `skills/<name>/SKILL.md` - user-level skills. A `stop-slop` writing skill ships as an example.
-*   `.credentials.json` - login tokens. Git-ignored, back it up if you care about the session.
+*   `.credentials.json` - login tokens.
+
+Edit them inside the container (`ssh ubuntu@claude`, then `nvim ~/.claude/settings.json`), or copy files in and out:
+
+```bash
+docker cp claude:/home/ubuntu/.claude/settings.json .
+docker cp settings.json claude:/home/ubuntu/.claude/
+docker cp claude:/home/ubuntu/.claude/.credentials.json .   # back up the login
+```
 
 To update Claude Code inside the running container:
 
@@ -106,10 +114,23 @@ This environment is packed with tools to maximize productivity:
 *   **Security**: `age`, `gnupg`, `openssh-server`.
 *   **Build**: `build-essential`, `cmake`, `ninja-build`.
 
-## 📂 Volume Mappings
+## 📂 Volumes
 
-The following directories are mapped to the host to ensure data persistence:
+Nothing is bind-mounted from the host. All state lives in Docker named volumes:
 
-*   `./workspace` -> `/home/ubuntu/workspace`: Main working directory.
-*   `./config/claude` -> `/home/ubuntu/.claude`: Claude Code configuration, skills and login.
-*   `./config/nvim` -> `/home/ubuntu/.config/nvim`: Neovim configuration.
+*   `claude-docker_claude-workspace` -> `/home/ubuntu/workspace`: Main working directory.
+*   `claude-docker_claude-config` -> `/home/ubuntu/.claude`: Claude Code configuration, skills and login.
+*   `claude-docker_nvim-config` -> `/home/ubuntu/.config/nvim`: Neovim configuration.
+
+Docker fills a volume from the image the first time the volume is created, so a fresh install already has the Neovim setup and the bundled skill. Later changes to `config/` and rebuilds do **not** reach an existing volume. To start over:
+
+```bash
+docker compose down -v   # deletes the volumes: workspace files and the Claude login included
+```
+
+To move project files in or out without a host mount:
+
+```bash
+docker cp ./my-project claude:/home/ubuntu/workspace/
+docker cp claude:/home/ubuntu/workspace/my-project ./my-project
+```

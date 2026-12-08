@@ -1,11 +1,1 @@
-/workspace
 .env
-# Runtime state and credentials written into the mounted Claude config
-config/claude/.claude.json
-config/claude/.credentials.json
-config/claude/history.jsonl
-config/claude/projects
-config/claude/todos
-config/claude/shell-snapshots
-config/claude/statsig
-config/claude/debug

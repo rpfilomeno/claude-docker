@@ -77,6 +77,10 @@ RUN echo 'ubuntu:ubuntu' | chpasswd
 COPY deploy/home-scripts /home/ubuntu
 RUN chown -R ubuntu:ubuntu /home/ubuntu
 
+# Seed config for the named volumes (Docker copies this in when a volume is first created)
+COPY --chown=ubuntu:ubuntu config/claude /home/ubuntu/.claude
+COPY --chown=ubuntu:ubuntu config/nvim /home/ubuntu/.config/nvim
+
 USER ubuntu
 WORKDIR /home/ubuntu
 RUN source .bashrc
