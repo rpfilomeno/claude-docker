@@ -1,0 +1,7 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+# Keep scripts LF so the image and mounted dotfiles work on Windows checkouts too
+*.sh text eol=lf
+.bashrc text eol=lf
+.profile text eol=lf
+Dockerfile text eol=lf

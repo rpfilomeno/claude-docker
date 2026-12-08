@@ -1,0 +1,47 @@
+name: claude-docker
+services:
+  ts-sidecar:
+    image: tailscale/tailscale:latest
+    hostname: claude
+    environment:
+      - TS_AUTHKEY=${TAILSCALE_AUTHKEY} #Generate in Tailscale Admin Console
+      - TS_STATE_DIR=/var/lib/tailscale
+    volumes:
+      - tailscale-data:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+      - sys_module
+    restart: unless-stopped
+
+  claude:
+    build: .
+    container_name: claude
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities:
+                - gpu
+    restart: unless-stopped
+    network_mode: service:ts-sidecar
+    environment:
+      - TZ=${TZ}
+      - USER_PASSWORD=${USER_PASSWORD}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-} # empty means subscription login is used
+    volumes:
+      - ./workspace:/home/ubuntu/workspace
+      - ./config/claude:/home/ubuntu/.claude
+      - ./config/nvim:/home/ubuntu/.config/nvim
+
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - ts-sidecar
+
+volumes:
+  tailscale-data:
