@@ -101,6 +101,8 @@ GITHUB_TOKEN=ghp_xxxxxxxx        # classic token with `repo` scope, or fine-grai
 CLAUDE_ISSUE_INTERVAL=600        # seconds between checks
 ```
 
+`GITHUB_TOKEN` needs read/write on **Issues** (list, comment, label), **Contents** (clone, push) and **Pull requests**. That is the same access needed to push a branch and open a PR by hand. On an org repo, a fine-grained token must be approved by the org, and a classic token must be SSO-authorized (token settings → Configure SSO → Authorize). Orgs that block personal access tokens cannot use the worker at all, and a repo you can only fork does not work either — the worker pushes to `GITHUB_REPO`.
+
 Then recreate the container:
 
 ```bash
