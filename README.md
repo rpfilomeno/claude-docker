@@ -7,7 +7,6 @@ This project provides a secure, isolated Docker environment designed for running
 *   **Secure Isolation**: Runs in a self-contained container based on Ubuntu, so an agent mistake stays inside the container.
 *   **Remote Access**: Accessible securely from anywhere via Tailscale, no ports opened on the public internet.
 *   **Persistent Configuration**: Your workspace and Claude configuration (settings, skills, credentials, session history) live in Docker volumes and survive restarts and rebuilds.
-*   **GPU Support**: Pre-configured for NVIDIA GPU acceleration.
 *   **Rich Tooling**: Comes pre-loaded with a modern suite of CLI tools and development runtimes.
 
 ## 🛠️ Getting Started
