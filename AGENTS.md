@@ -8,6 +8,7 @@ Single Docker image for running Claude Code in an isolated Ubuntu container, rea
 - `docker-compose.yml` — Tailscale sidecar owns the network; the `claude` service uses `network_mode: service:ts-sidecar`, so no host ports exist and the box is reachable only as `claude`.
 - `deploy/home-scripts/` — copied into `/home/ubuntu` (`.bashrc`, `.profile`, fzf, mise config). `CLAUDE_CONFIG_DIR` and the `ANTHROPIC_API_KEY` unset guard live in `.bashrc`.
 - `deploy/entrypoint/entrypoint.sh` — sets the `ubuntu` password from `USER_PASSWORD`, then `exec`s sshd. Keep the `exec "$@"`.
+- `deploy/scripts/issue-worker.sh` — optional GitHub issue worker; `entrypoint.sh` starts it as `ubuntu` via `runuser` when `GITHUB_REPO` and `GITHUB_TOKEN` are set.
 - `config/claude/`, `config/nvim/` — **seed content only**, not live mounts (see below).
 
 ## Gotchas
@@ -17,6 +18,7 @@ Single Docker image for running Claude Code in an isolated Ubuntu container, rea
 - Compose passes `ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}`, i.e. an empty value by default; `.bashrc` unsets it when empty so subscription OAuth still works. Don't "simplify" that away, and never bake a key into the image.
 - `USER_PASSWORD` is applied on the first start of a container (guarded by `/.ispasswordset`); changing it in `.env` needs a recreate (`docker compose up -d --force-recreate`), not just a restart. The `ubuntu` value in `sample.env` is a placeholder.
 - Base image is `ubuntu:26.04`; runtimes come from `mise use -g node|go|python|rust` and are installed as `ubuntu`, not root.
+- The issue worker uses GitHub labels as its queue (`claude-processed`, `claude-failed`) and `git reset --hard` on `~/workspace/<repo>` each cycle, so never leave uncommitted work in that clone. `--permission-mode bypassPermissions` is deliberate there: the runner is headless and the container is the security boundary.
 
 ## Verifying changes
 

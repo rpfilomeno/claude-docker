@@ -108,6 +108,9 @@ RUN mkdir -p /home/ubuntu/workspace
 
 USER root
 
+COPY deploy/scripts/issue-worker.sh /usr/local/bin/issue-worker.sh
+RUN chmod +x /usr/local/bin/issue-worker.sh
+
 COPY deploy/entrypoint /
 RUN chmod +x /entrypoint.sh
 

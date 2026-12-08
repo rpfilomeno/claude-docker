@@ -21,6 +21,12 @@ else
     touch /.ispasswordset
 fi
 
+# Optional GitHub issue worker: runs as ubuntu, keeps its files in the workspace volume
+if [ -n "${GITHUB_REPO:-}" ] && [ -n "${GITHUB_TOKEN:-}" ]; then
+    echo "Starting issue worker for ${GITHUB_REPO}"
+    runuser -u ubuntu -- /usr/local/bin/issue-worker.sh &
+fi
+
 echo "Run sshd"
 
 exec "$@"

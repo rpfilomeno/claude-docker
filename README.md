@@ -5,6 +5,7 @@ This project provides a secure, isolated Docker environment designed for running
 ## 🚀 Features
 
 *   **Secure Isolation**: Runs in a self-contained container based on Ubuntu, so an agent mistake stays inside the container.
+*   **Issue Worker**: Optionally lets Claude pick up GitHub issues in `~/workspace` and open pull requests for them.
 *   **Remote Access**: Accessible securely from anywhere via Tailscale, no ports opened on the public internet.
 *   **Persistent Configuration**: Your workspace and Claude configuration (settings, skills, credentials, session history) live in Docker volumes and survive restarts and rebuilds.
 *   **Rich Tooling**: Comes pre-loaded with a modern suite of CLI tools and development runtimes.
@@ -84,6 +85,32 @@ claude update
 ```
 
 Rebuilding the image (`docker compose build --pull`) installs the latest release.
+
+## 🤖 Working GitHub Issues Automatically
+
+Set a repository and a token in `.env`:
+
+```bash
+GITHUB_REPO=owner/name
+GITHUB_TOKEN=ghp_xxxxxxxx        # classic token with `repo` scope, or fine-grained with Issues + Contents + Pull requests
+CLAUDE_ISSUE_INTERVAL=600        # seconds between checks
+```
+
+Then recreate the container:
+
+```bash
+docker compose up -d --force-recreate
+```
+
+The worker starts from the entrypoint, clones the repo into `~/workspace/<name>`, and every interval takes one open issue that has neither `claude-processed` nor `claude-failed`, then runs Claude Code on it non-interactively (`claude -p --permission-mode bypassPermissions`, which is acceptable because of the container isolation). Claude branches to `claude/issue-<n>`, commits, pushes and opens a PR whose body contains `Closes #<n>`.
+
+Afterwards the issue gets a link comment and the `claude-processed` label, or `claude-failed` if no PR appeared. Labels are the queue: remove one to let the worker try again.
+
+```bash
+docker compose logs -f claude     # watch it work
+```
+
+You must be logged in first (or use `ANTHROPIC_API_KEY`), and the workspace clone is reset to the default branch before each attempt. Unset `GITHUB_REPO` and recreate to stop the worker. The worker reuses the same Claude session directory as your SSH sessions.
 
 ## 🧰 Included Tools
 

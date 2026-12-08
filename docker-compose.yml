@@ -23,6 +23,9 @@ services:
       - TZ=${TZ}
       - USER_PASSWORD=${USER_PASSWORD}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-} # empty means subscription login is used
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-} # enables the issue worker when set with GITHUB_REPO
+      - GITHUB_REPO=${GITHUB_REPO:-}
+      - CLAUDE_ISSUE_INTERVAL=${CLAUDE_ISSUE_INTERVAL:-600}
     volumes:
       - claude-workspace:/home/ubuntu/workspace
       - claude-config:/home/ubuntu/.claude
