@@ -8,8 +8,6 @@ set -uo pipefail
 
 export GH_TOKEN="$GITHUB_TOKEN"
 export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-# Compose exports an empty ANTHROPIC_API_KEY when .env has none; it would shadow the login.
-[ -n "${ANTHROPIC_API_KEY:-}" ] || unset ANTHROPIC_API_KEY
 
 INTERVAL="${CLAUDE_ISSUE_INTERVAL:-600}"
 MAX_PER_CYCLE="${CLAUDE_ISSUE_MAX:-1}"
@@ -22,7 +20,7 @@ REPO_DIR="$WORKSPACE/${GITHUB_REPO#*/}"
 log() { echo "[issue-worker $(date -u +%H:%M:%S)] $*"; }
 
 logged_in() {
-    [ -f "$CLAUDE_CONFIG_DIR/.credentials.json" ] || [ -n "${ANTHROPIC_API_KEY:-}" ]
+    [ -f "$CLAUDE_CONFIG_DIR/.credentials.json" ]
 }
 
 ensure_labels() {

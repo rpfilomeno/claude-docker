@@ -32,8 +32,9 @@ This project provides a secure, isolated Docker environment designed for running
     TAILSCALE_AUTHKEY=tskey-auth-xxxxx-xxxxxxxxx  # Your Tailscale Auth Key
     USER_PASSWORD=secretpassword                  # Password for the 'ubuntu' user
     TZ=Asia/Manila                                # Your timezone
-    #ANTHROPIC_API_KEY=sk-ant-xxxx                 # Optional, only if you pay per API key
     ```
+
+    No API key is used: Claude Code logs in with your Claude account (Pro, Max, Team or Enterprise seat).
 
 3.  **Start the Container:**
     Run the following command to bring up the environment:
@@ -50,14 +51,18 @@ This project provides a secure, isolated Docker environment designed for running
     ```
     *(Or use the Tailscale IP address directly if DNS is not configured)*
 
-5.  **Log in to Claude Code:**
-    Inside the container, run:
+5.  **Log in with your Claude account:**
+    Inside the container, as `ubuntu`, run:
 
     ```bash
     claude
     ```
 
-    With no `ANTHROPIC_API_KEY` set, Claude Code prints a login URL. Open it in the browser on your own machine, approve, and paste the code back into the terminal. If you set `ANTHROPIC_API_KEY`, that key is used instead.
+    Pick the Claude account / subscription option (not Console or API key). Claude Code prints a URL: open it in the browser on your own machine, approve, and paste the code back into the terminal. `/status` inside the session shows the account, organization and plan.
+
+    On a **Team** plan an Owner must first allow Claude Code in [admin settings](https://claude.ai/admin-settings/claude-code). Without that, login fails with `oauth_org_not_allowed` and no local setting can override it.
+
+    The login is stored in the `claude-config` volume and is shared by SSH sessions and the issue worker.
 
 ## ⚙️ Claude Code Configuration
 
@@ -110,7 +115,7 @@ Afterwards the issue gets a link comment and the `claude-processed` label, or `c
 docker compose logs -f claude     # watch it work
 ```
 
-You must be logged in first (or use `ANTHROPIC_API_KEY`), and the workspace clone is reset to the default branch before each attempt. Unset `GITHUB_REPO` and recreate to stop the worker. The worker reuses the same Claude session directory as your SSH sessions.
+You must be logged in first (the worker waits until `~/.claude/.credentials.json` exists), and the workspace clone is reset to the default branch before each attempt. Unset `GITHUB_REPO` and recreate to stop the worker. The worker reuses the same login and session directory as your SSH sessions, so a Team seat's usage limits apply to it too.
 
 ## 🧰 Included Tools
 
