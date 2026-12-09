@@ -13,7 +13,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 
 # Install core
-RUN apt-get update && apt-get -y upgrade \
+# The base image drops /usr/share/doc; byobu's F1 help reads its help.<backend>.txt from there.
+RUN echo 'path-include=/usr/share/doc/byobu/*' > /etc/dpkg/dpkg.cfg.d/zz-byobu-docs \
+    && apt-get update && apt-get -y upgrade \
     && apt-get install -y openssh-server \
     # Utils
     && apt-get install -y mc htop iotop ncdu tar zip nano vim bash sudo sed fzf wget ca-certificates curl unzip gnupg fzf tmux build-essential git ninja-build gettext cmake lazygit fd-find ripgrep tree-sitter-cli neovim gh age byobu fastfetch \
