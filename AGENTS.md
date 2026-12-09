@@ -9,6 +9,7 @@ Single Docker image for running Claude Code in an isolated Ubuntu container, rea
 - `deploy/home-scripts/` — copied into `/home/ubuntu` (`.bashrc`, `.profile`, fzf, mise config). `CLAUDE_CONFIG_DIR` is set in `.bashrc`.
 - `deploy/entrypoint/entrypoint.sh` — sets the `ubuntu` password from `USER_PASSWORD`, then `exec`s sshd. Keep the `exec "$@"`.
 - `deploy/scripts/issue-worker.sh` — optional GitHub issue worker; `entrypoint.sh` starts it as `ubuntu` via `runuser` when `GITHUB_REPO` and `GITHUB_TOKEN` are set.
+- `deploy/scripts/pg-dev.sh` — installed as `/usr/local/bin/pg-dev`; starts a throwaway PostgreSQL 16 on `127.0.0.1:55432` (postgres/dev) with no root. The postgres service itself is never auto-started.
 - `config/claude/`, `config/nvim/` — **seed content only**, not live mounts (see below).
 
 ## Gotchas
@@ -20,6 +21,12 @@ Single Docker image for running Claude Code in an isolated Ubuntu container, rea
 - `USER_PASSWORD` is applied on the first start of a container (guarded by `/.ispasswordset`); changing it in `.env` needs a recreate (`docker compose up -d --force-recreate`), not just a restart. The `ubuntu` value in `sample.env` is a placeholder.
 - Base image is `ubuntu:26.04`; runtimes come from `mise use -g node|go|python|rust` and are installed as `ubuntu`, not root.
 - The issue worker uses GitHub labels as its queue (`claude-processed`, `claude-failed`) and `git reset --hard` on `~/workspace/<repo>` each cycle, so never leave uncommitted work in that clone. `--permission-mode bypassPermissions` is deliberate there: the runner is headless and the container is the security boundary.
+
+## Dev tooling for agent runs
+
+The image also carries what agents need to run a TypeScript/Postgres/Playwright project without improvising: PostgreSQL 16 from PGDG, `pnpm` (via `mise use -g pnpm`, because Node 26 ships no corepack), and Chromium's shared libraries plus fonts (`fontconfig fonts-liberation fonts-dejavu-core`). Without fonts Chromium dies after the page loads with `SkFontMgr_FontConfigInterface ... Not implemented`. `config/claude/CLAUDE.md` is the user-level note that tells the agent about all this; like the rest of `config/`, it only reaches a container whose `claude-config` volume is created fresh.
+
+The cleanup step used to run `rm -rf /var/lib/{apt,dpkg,cache,log}/`, which deleted dpkg's database, so `apt-get install` could never work at runtime. It now removes only `/var/lib/apt/lists/*` and `/var/cache/apt/*`; keep `/var/lib/dpkg`. There is no Docker daemon inside the container and none is installed.
 
 ## Verifying changes
 

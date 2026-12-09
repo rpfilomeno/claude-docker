@@ -28,6 +28,20 @@ RUN mkdir -p /etc/apt/keyrings \
     && echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | tee /etc/apt/sources.list.d/charm.list \
     && sudo apt update && sudo apt install -y gum eza bat
 
+# Dev tooling for agent runs: PostgreSQL 16 (PGDG), Chromium/Playwright shared libs and fonts.
+# Without fonts Chromium dies right after a page loads ("SkFontMgr_FontConfigInterface ... Not implemented").
+# The postgres service is NOT started; use `pg-dev` (deploy/scripts/pg-dev.sh).
+RUN install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y postgresql-16 postgresql-client-16 \
+        fontconfig fonts-liberation fonts-dejavu-core \
+        libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+        libgbm1 libxkbcommon0 libasound2t64 libatspi2.0-0t64 libxrender1 libdrm2 libxi6 libxres1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Deleting keys
 RUN rm -rf /etc/ssh/ssh_host_dsa* /etc/ssh/ssh_host_ecdsa* /etc/ssh/ssh_host_ed25519* /etc/ssh/ssh_host_rsa*
 
@@ -43,8 +57,8 @@ RUN sed -ri "s|^#PermitRootLogin|PermitRootLogin|" /etc/ssh/sshd_config \
 # Cleaning
 RUN apt-get clean autoclean -y \
     && apt-get autoremove -y \
-    && rm -rf /var/lib/{apt,dpkg,cache,log}/ \
-    && rm -rf /var/lib/apt/lists/*.lz4 \
+    # Keep /var/lib/dpkg (apt-get install needs its database); only drop the package lists and caches.
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/* \
     && rm -rf /var/log/* \
     && rm -rf /tmp/* \
     && rm -rf /var/tmp/* \
@@ -101,6 +115,8 @@ RUN mise use -g node
 RUN mise use -g go
 RUN mise use -g python
 RUN mise use -g rust
+# Node 26 has no corepack, so pnpm comes from mise
+RUN mise use -g pnpm
 
 # Install Claude Code (native installer, lands in ~/.local/bin)
 RUN curl -fsSL https://claude.ai/install.sh | bash
@@ -112,6 +128,8 @@ USER root
 
 COPY deploy/scripts/issue-worker.sh /usr/local/bin/issue-worker.sh
 RUN chmod +x /usr/local/bin/issue-worker.sh
+COPY deploy/scripts/pg-dev.sh /usr/local/bin/pg-dev
+RUN chmod +x /usr/local/bin/pg-dev
 
 COPY deploy/entrypoint /
 RUN chmod +x /entrypoint.sh
