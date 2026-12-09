@@ -103,7 +103,11 @@ RUN source .bashrc
 
 # Prepare SSH configuration
 RUN mkdir -p /home/ubuntu/.ssh \
+    && chmod 700 /home/ubuntu/.ssh \
     && touch /home/ubuntu/.ssh/known_hosts
+
+# Public keys allowed to log in as ubuntu (password login still works)
+COPY --chown=ubuntu:ubuntu --chmod=600 config/ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys
 
 # Preload GitHub host keys (non-interactive Git usage)
 RUN ssh-keyscan -T 5 github.com 2>/dev/null >> /home/ubuntu/.ssh/known_hosts || true

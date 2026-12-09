@@ -5,3 +5,4 @@
 .bashrc text eol=lf
 .profile text eol=lf
 Dockerfile text eol=lf
+config/ssh/authorized_keys text eol=lf

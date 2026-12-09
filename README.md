@@ -51,6 +51,8 @@ This project provides a secure, isolated Docker environment designed for running
     ```
     *(Or use the Tailscale IP address directly if DNS is not configured)*
 
+    Public keys in `config/ssh/authorized_keys` are baked into the image, so those keys log in without the password (password login still works). Replace it with your own `id_ed25519.pub` before building.
+
 5.  **Log in with your Claude account:**
     Inside the container, as `ubuntu`, run:
 
